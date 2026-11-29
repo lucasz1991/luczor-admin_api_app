@@ -19,20 +19,22 @@ use Throwable;
 final class DesktopReleaseService
 {
     /** Platforms a release artifact can be uploaded for. */
-    public const PLATFORMS = ['windows-x86_64-nsis', 'linux-x86_64-deb', 'darwin-universal-app'];
+    public const PLATFORMS = ['windows-x86_64-nsis', 'linux-x86_64-deb', 'darwin-aarch64-app', 'darwin-x86_64-app'];
 
     /** Platforms a client asks for, mapped to the stored artifact platform. */
     public const REQUEST_PLATFORMS = [
         'windows-x86_64-nsis' => 'windows-x86_64-nsis',
         'linux-x86_64-deb' => 'linux-x86_64-deb',
-        'darwin-aarch64-app' => 'darwin-universal-app',
-        'darwin-x86_64-app' => 'darwin-universal-app',
+        // macOS bundles are built per architecture: the app ships a native Node runtime.
+        'darwin-aarch64-app' => 'darwin-aarch64-app',
+        'darwin-x86_64-app' => 'darwin-x86_64-app',
     ];
 
     public const PLATFORM_LABELS = [
         'windows-x86_64-nsis' => 'Windows (x64, NSIS)',
         'linux-x86_64-deb' => 'Linux (x64, DEB)',
-        'darwin-universal-app' => 'macOS (Universal)',
+        'darwin-aarch64-app' => 'macOS (Apple Silicon)',
+        'darwin-x86_64-app' => 'macOS (Intel)',
     ];
 
     public const VERSION_PATTERN = '/\A(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\z/';

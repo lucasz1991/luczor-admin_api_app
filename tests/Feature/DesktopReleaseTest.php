@@ -180,12 +180,12 @@ class DesktopReleaseTest extends TestCase
         $this->flushHeaders()->getJson('/api/v1/desktop/update/linux-x86_64-deb/2.9.3')->assertUnauthorized();
     }
 
-    public function test_both_mac_architectures_receive_the_universal_bundle(): void
+    public function test_each_mac_architecture_receives_only_its_own_bundle(): void
     {
-        $this->publishedRelease('2.9.4', ['darwin-universal-app' => 'mac-bundle']);
-        foreach (['darwin-aarch64-app', 'darwin-x86_64-app'] as $platform) {
-            $this->check($platform, '2.9.3')->assertOk()->assertJson(['version' => '2.9.4']);
-        }
+        $this->publishedRelease('2.9.4', ['darwin-aarch64-app' => 'apple-silicon-bundle']);
+        $this->check('darwin-aarch64-app', '2.9.3')->assertOk()->assertJson(['version' => '2.9.4']);
+        // An Intel Mac must never receive an Apple Silicon bundle.
+        $this->check('darwin-x86_64-app', '2.9.3')->assertNoContent();
         $this->check('darwin-universal-app', '2.9.3')->assertNotFound();
     }
 
