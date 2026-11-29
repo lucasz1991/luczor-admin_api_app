@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountDevicesController;
 use App\Http\Controllers\Admin\AgentTeamConfigurationController;
 use App\Http\Controllers\Admin\ApiKeyController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DesktopReleaseController;
 use App\Http\Controllers\Admin\LocalModelTierController;
 use App\Http\Controllers\Admin\ModelConfigurationController;
 use App\Http\Controllers\Admin\PersonaSkillController;
@@ -36,6 +37,10 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified',
         Route::get('/admin/local-model-tiers', [LocalModelTierController::class, 'index'])->name('admin.local-models');
         Route::post('/admin/local-model-tiers/laptop', [LocalModelTierController::class, 'laptop'])->name('admin.local-models.laptop');
         Route::put('/admin/local-model-tiers', [LocalModelTierController::class, 'update'])->name('admin.local-models.update');
+        Route::get('/admin/desktop-releases', [DesktopReleaseController::class, 'index'])->name('admin.desktop-releases');
+        Route::post('/admin/desktop-releases/{desktopRelease}/publish', [DesktopReleaseController::class, 'publish'])->whereNumber('desktopRelease')->name('admin.desktop-releases.publish');
+        Route::patch('/admin/desktop-releases/{desktopRelease}', [DesktopReleaseController::class, 'update'])->whereNumber('desktopRelease')->name('admin.desktop-releases.update');
+        Route::post('/admin/desktop-releases/{desktopRelease}/withdraw', [DesktopReleaseController::class, 'withdraw'])->whereNumber('desktopRelease')->name('admin.desktop-releases.withdraw');
         Route::post('/dashboard/users', [UserManagementController::class, 'store'])->name('dashboard.users.store');
         Route::patch('/dashboard/users/{user}', [UserManagementController::class, 'update'])->name('dashboard.users.update');
         Route::get('/admin/{page}', [DashboardController::class, 'page'])->name('admin.page');

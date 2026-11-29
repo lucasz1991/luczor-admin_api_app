@@ -10,6 +10,8 @@ use App\Http\Controllers\Api\V1\CloudProjectController;
 use App\Http\Controllers\Api\V1\CloudProjectFileController;
 use App\Http\Controllers\Api\V1\ContextController;
 use App\Http\Controllers\Api\V1\ConversationController;
+use App\Http\Controllers\Api\V1\DesktopReleaseController;
+use App\Http\Controllers\Api\V1\DesktopReleaseDownloadController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\DeviceDebugController;
 use App\Http\Controllers\Api\V1\DeviceJobController;
@@ -60,6 +62,19 @@ Route::prefix('v1')->group(function () {
         ->name('api.v1.voice.asset');
     Route::get('/local-model/assets/{hash}', LocalModelAssetController::class)
         ->where('hash', '[a-f0-9]{64}')->middleware('throttle:30,1');
+    // Desktop updates: drafts come from the release workflow, only admin-published
+    // versions are offered. Downloads need a signed URL issued to a device key.
+    Route::middleware('luczor.api:desktop.releases.write')->group(function () {
+        Route::post('/desktop-releases', [DesktopReleaseController::class, 'store'])->name('api.v1.desktop-releases.store');
+        Route::put('/desktop-releases/{version}/artifacts/{platform}', [DesktopReleaseController::class, 'chunk'])
+            ->where('version', '\d+\.\d+\.\d+')->name('api.v1.desktop-releases.artifacts.chunk');
+        Route::post('/desktop-releases/{version}/artifacts/{platform}/complete', [DesktopReleaseController::class, 'complete'])
+            ->where('version', '\d+\.\d+\.\d+')->name('api.v1.desktop-releases.artifacts.complete');
+    });
+    Route::get('/desktop/update/download/{sha256}', DesktopReleaseDownloadController::class)
+        ->where('sha256', '[a-f0-9]{64}')->middleware(['signed', 'throttle:120,1'])->name('api.v1.desktop.update.download');
+    Route::get('/desktop/update/{platform}/{current}', [DesktopReleaseController::class, 'check'])
+        ->middleware(['luczor.api:settings.read', 'throttle:60,1'])->name('api.v1.desktop.update.check');
     // Public verification material only; TLS authenticates this bootstrap endpoint.
     Route::get('/local-model/signing-key', [LocalModelManifestController::class, 'signingKey'])
         ->middleware('throttle:30,1')->name('api.v1.local-model.signing-key');

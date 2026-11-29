@@ -40,6 +40,12 @@ return [
             'probe_seconds' => max(1, (int) env('LUCZOR_PROXY_CIRCUIT_PROBE_SECONDS', 15)),
         ],
     ],
+    'desktop_releases' => [
+        // Signed desktop installers and update bundles; never inside public/ or the git tree.
+        'directory' => env('LUCZOR_DESKTOP_RELEASES_DIRECTORY', storage_path('app/private/desktop-releases')),
+        'max_chunk_bytes' => (int) env('LUCZOR_DESKTOP_RELEASES_MAX_CHUNK_BYTES', 8 * 1024 * 1024),
+        'download_url_ttl_minutes' => (int) env('LUCZOR_DESKTOP_RELEASES_DOWNLOAD_TTL_MINUTES', 120),
+    ],
     'device_jobs' => [
         'broadcast_queue' => env('LUCZOR_DEVICE_BROADCAST_QUEUE', 'device-coordination'),
         'private_key' => env('LUCZOR_JOB_PRIVATE_KEY', ''),

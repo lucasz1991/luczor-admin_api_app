@@ -22,6 +22,7 @@
         'Betrieb' => [
             ['label' => 'Benutzer', 'href' => route('admin.users.index'), 'icon' => 'user', 'active' => request()->routeIs('admin.users.*')],
             ['label' => 'Lokale Modellstufen', 'href' => route('admin.local-models'), 'icon' => 'cpu', 'active' => request()->routeIs('admin.local-models')],
+            ['label' => 'Desktop-Versionen', 'href' => route('admin.desktop-releases'), 'icon' => 'monitor', 'active' => request()->routeIs('admin.desktop-releases*')],
             ['label' => 'Mein Workspace', 'href' => route('account.workspace'), 'icon' => 'terminal', 'active' => request()->routeIs('account.workspace')],
             ['label' => 'Geräte-Debug', 'href' => route('admin.page', 'devices'), 'icon' => 'monitor', 'active' => request()->routeIs('admin.page') && $currentAdminPage === 'devices'],
             ['label' => 'Geräte & Keys', 'href' => route('admin.page', 'api-keys'), 'icon' => 'key', 'active' => request()->routeIs('admin.page') && $currentAdminPage === 'api-keys'],
@@ -65,6 +66,7 @@
         request()->routeIs('admin.users.index') => 'Benutzer',
         request()->routeIs('admin.users.show') => 'Benutzerprofil',
         request()->routeIs('admin.local-models') => 'Lokale Modellstufen',
+        request()->routeIs('admin.desktop-releases') => 'Desktop-Versionen',
         request()->routeIs('account.workspace') => 'Chats & Steuerung',
         request()->routeIs('account.devices') => 'Meine Geräte',
         default => $layoutIsAdmin ? ($adminTitles[$currentAdminPage] ?? 'Admin Control') : 'Mein Luczor',

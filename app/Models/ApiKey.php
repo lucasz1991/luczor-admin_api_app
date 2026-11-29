@@ -25,6 +25,8 @@ class ApiKey extends Model
         'device.connect',
         'device.jobs.read',
         'device.jobs.write',
+        // Admin-issued only: release workflow uploads desktop update drafts.
+        'desktop.releases.write',
         'all',
     ];
 
