@@ -78,7 +78,7 @@
                             <x-ui.button type="submit" variant="danger">Version zurückziehen</x-ui.button>
                         </form>
                     @elseif($release->notes)
-                        <p class="whitespace-pre-line text-sm text-slate-300">{{ $release->notes }}</p>
+                        <p class="text-sm text-slate-300" style="white-space: pre-line">{{ $release->notes }}</p>
                     @endif
                 </div>
             </x-ui.panel>
