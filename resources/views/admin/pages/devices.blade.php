@@ -14,7 +14,11 @@
     </div>
 </x-ui.panel>
 
-<x-ui.panel title="Diagnoseberichte" description="Gesammelte Berichte zum Herunterladen. Für Chat-Inhalte auf dem Gerät unter Einstellungen → Datenschutz zusätzlich die ausführliche Chat-Diagnose aktivieren.">
+@isset($selectedDiagnostic)
+    @include('admin.pages.partials.device-debug-timeline')
+@endisset
+
+<x-ui.panel title="Diagnoseberichte" description="Gesammelte Berichte zum Herunterladen. Für Laufereignisse auf dem Gerät unter Einstellungen → Datenschutz zusätzlich die ausführliche Chat-Diagnose aktivieren.">
     <div class="mb-5 flex flex-wrap gap-3">
         <x-ui.button :href="route('admin.page', 'devices')" variant="secondary">Status aktualisieren</x-ui.button>
         <x-ui.button :href="route('dashboard.devices.debug.export')" variant="secondary">Letzte 50 Berichte gesammelt (JSONL)</x-ui.button>
@@ -32,7 +36,10 @@
                     @if(($debug->meta['dropped_events'] ?? 0) > 0)
                         <p class="text-sm text-amber-300">{{ $debug->meta['dropped_events'] }} ältere Ereignisse wegen Speichergrenze entfernt.</p>
                     @endif
-                    <x-ui.button :href="route('dashboard.devices.debug.download', $debug)" variant="secondary">Bericht herunterladen (JSON)</x-ui.button>
+                    <div class="flex flex-wrap gap-2">
+                        <x-ui.button :href="route('admin.page', ['page' => 'devices', 'diagnose' => $debug->public_id]).'#laufdiagnose'" variant="secondary">Läufe ansehen</x-ui.button>
+                        <x-ui.button :href="route('dashboard.devices.debug.download', $debug)" variant="secondary">Bericht herunterladen (JSON)</x-ui.button>
+                    </div>
                 @endif
             </article>
         @empty

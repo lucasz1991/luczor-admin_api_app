@@ -121,4 +121,38 @@ class DeviceDebugTest extends TestCase
         $foreign = DeviceDebugRequest::create(['device_id' => Device::create(['user_id' => $admin->id, 'device_id' => 'foreign-debug', 'name' => 'Foreign Debug'])->id, 'user_id' => $admin->id, 'requested_by' => $admin->id, 'status' => 'collecting']);
         $this->postJson('/api/v1/devices/debug/'.$foreign->public_id.'/complete', $payload)->assertNotFound();
     }
+
+    public function test_run_diagnosis_filters_correlated_terminal_and_tool_events_without_showing_content(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        $user = User::factory()->create(['role' => 'user', 'email_verified_at' => now()]);
+        $device = Device::create(['user_id' => $user->id, 'device_id' => 'timeline-device', 'name' => 'Timeline Device']);
+        $at = '2026-11-29T13:05:10.000Z';
+        $report = ['version' => 'luczor-debug-v3', 'runtime' => ['platform' => 'linux', 'app_version' => '2.9.7'],
+            'chat_trace' => ['dropped_events' => 1, 'events' => [
+                ['kind' => 'tool.response', 'at' => $at, 'data' => [
+                    'runId' => 'run-a', 'tool' => 'os_screen_capture', 'status' => 'failed',
+                    'code' => 'desktop_control_monitor_unavailable', 'phase' => 'preflight', 'durationMs' => 47,
+                    'arguments' => 'private-tool-arguments',
+                ]],
+                ['kind' => 'model.error', 'at' => $at, 'data' => ['runId' => 'run-a', 'error' => ['name' => 'AbortError']]],
+                ['kind' => 'run.terminal', 'at' => '2026-11-29T13:05:11.000Z', 'data' => [
+                    'runId' => 'run-a', 'status' => 'cancelled', 'code' => 'user_stop', 'durationMs' => 1024,
+                ]],
+                ['kind' => 'tool.response', 'at' => $at, 'data' => ['runId' => 'run-b', 'tool' => 'other_tool', 'status' => 'executed']],
+            ]],
+        ];
+        $debug = DeviceDebugRequest::create([
+            'device_id' => $device->id, 'user_id' => $user->id, 'requested_by' => $admin->id,
+            'status' => 'completed', 'completed_at' => now(), 'payload' => $report,
+        ]);
+        $page = route('admin.page', ['page' => 'devices', 'diagnose' => $debug->public_id, 'run' => 'run-a']);
+        $this->actingAs($admin)->get($page)->assertOk()
+            ->assertSee('Durch Nutzer gestoppt')->assertSee('Vorab blockiert')->assertSee('desktop_control_monitor_unavailable')
+            ->assertDontSee('private-tool-arguments')->assertDontSee('other_tool');
+        $this->get(route('admin.page', ['page' => 'devices', 'diagnose' => $debug->public_id, 'run' => 'run-b']))
+            ->assertOk()->assertSee('Laufabschluss im Export offen')->assertSee('other_tool')->assertDontSee('user_stop');
+        $this->flushSession();
+        $this->actingAs($user)->get($page)->assertForbidden();
+    }
 }
