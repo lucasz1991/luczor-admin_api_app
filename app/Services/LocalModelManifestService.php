@@ -9,9 +9,23 @@ use Illuminate\Support\Facades\Schema;
 
 final class LocalModelManifestService
 {
+    public const CLIENT_SCHEMA_HEADER = 'X-Luczor-Local-Model-Schema';
+
     private bool $catalogLoaded = false;
 
     private ?array $publishedCatalog = null;
+
+    private bool $includeVision = false;
+
+    private ?string $platform = null;
+
+    public function forClientSchema(?string $version): self
+    {
+        $copy = clone $this;
+        $copy->includeVision = $version === '3';
+
+        return $copy;
+    }
 
     private function catalogValue(string $key): mixed
     {
@@ -32,7 +46,7 @@ final class LocalModelManifestService
         $validator->publishedCatalog = $catalog;
 
         foreach (LocalModelPlatformProfile::TARGETS as $target) {
-            $validator->forPlatform($target)->payload();
+            $validator->forPlatform($target)->forClientSchema('3')->payload();
         }
 
         return $sign ? $validator->envelope() : $validator->payload();
@@ -45,6 +59,7 @@ final class LocalModelManifestService
             throw new LocalModelManifestConfigurationException('local_model_models_invalid');
         }
         $copy = clone $this;
+        $copy->platform = $target;
         $copy->catalogLoaded = true;
         $copy->publishedCatalog = $this->publishedCatalog ?? [];
         $copy->publishedCatalog['models'] = array_map(
@@ -146,7 +161,7 @@ final class LocalModelManifestService
             throw new LocalModelManifestConfigurationException('local_model_schema_version_invalid');
         }
 
-        return $version;
+        return $version === 2 && $this->includeVision ? 3 : $version;
     }
 
     private function version(string $key): int
@@ -187,7 +202,7 @@ final class LocalModelManifestService
             throw new LocalModelManifestConfigurationException('local_model_catalog_invalid');
         }
         $count = count($configured);
-        if (($this->schemaVersion() === 1 && $count !== 2) || ($this->schemaVersion() === 2 && ($count < 1 || $count > 20))) {
+        if (($this->schemaVersion() === 1 && $count !== 2) || ($this->schemaVersion() >= 2 && ($count < 1 || $count > 20))) {
             throw new LocalModelManifestConfigurationException('local_model_catalog_invalid');
         }
 
@@ -247,6 +262,9 @@ final class LocalModelManifestService
         $chatTemplateHash = $this->nullableHash($model['chat_template_hash'] ?? null, 'local_model_chat_template_hash_invalid');
         $evaluationReportHash = $this->nullableHash($model['evaluation_report_hash'] ?? null, 'local_model_evaluation_hash_invalid');
         $license = $this->nullableString($model['license'] ?? null, 160, 'local_model_license_invalid');
+        $visionEnabled = array_key_exists('local_vision_enabled', $model)
+            ? $this->boolean($model['local_vision_enabled'], 'local_model_vision_enabled_invalid')
+            : true;
 
         $expectedRole = match ($id) {
             self::FLASH_MODEL_ID => 'preferred',
@@ -306,7 +324,50 @@ final class LocalModelManifestService
             'license' => $license,
         ];
 
+        if ($enabled && $visionEnabled && $this->schemaVersion() === 3 && $this->platform !== null) {
+            $profile = config('local_models.vision_profiles', [])[$this->platform][$id] ?? null;
+            $runtimeFiles = array_change_key_case(array_column($runtime['files'] ?? [], 'sha256', 'name'));
+            if (is_array($profile)
+                && ($profile['model_sha256'] ?? '') === ($artifact['sha256'] ?? null)
+                && ($profile['runtime_sha256'] ?? '') === ($runtime['sha256'] ?? null)
+                && ($profile['chat_template_sha256'] ?? '') === $chatTemplateHash
+                && array_diff_assoc($profile['runtime_files'] ?? [], $runtimeFiles) === []) {
+                $normalized['vision'] = $this->visionProfile($profile);
+            }
+        }
+
         return $normalized;
+    }
+
+    /** @return array<string,mixed> */
+    private function visionProfile(array $profile): array
+    {
+        $projector = $profile['projector'] ?? [];
+        $reason = 'local_model_vision_profile_invalid';
+        $url = $this->requiredString($projector['url'] ?? null, 2048, $reason);
+        $size = $this->positiveInteger($projector['size_bytes'] ?? null, $reason);
+        $ram = $this->positiveInteger($profile['min_available_ram_bytes'] ?? null, $reason);
+        $tokens = $this->positiveInteger($profile['max_image_tokens'] ?? null, $reason);
+        if (parse_url($url, PHP_URL_SCHEME) !== 'https'
+            || parse_url($url, PHP_URL_HOST) === null
+            || parse_url($url, PHP_URL_USER) !== null
+            || parse_url($url, PHP_URL_PASS) !== null
+            || $size > 2 * 1024 ** 3
+            || $ram < $size || $ram > 32 * 1024 ** 3
+            || $tokens < 128 || $tokens > 2048) {
+            throw new LocalModelManifestConfigurationException($reason);
+        }
+
+        return [
+            'projector' => [
+                'url' => $url,
+                'sha256' => $this->requiredHash($projector['sha256'] ?? null, $reason),
+                'size_bytes' => $size,
+            ],
+            'min_available_ram_bytes' => $ram,
+            'max_image_tokens' => $tokens,
+            'evaluation_report_hash' => $this->requiredHash($profile['evaluation_report_hash'] ?? null, $reason),
+        ];
     }
 
     /** @return array<string,string> */
@@ -422,7 +483,7 @@ final class LocalModelManifestService
         $result = [
             'min_total_ram_bytes' => $this->nullablePositiveInteger($policy['min_total_ram_bytes'] ?? null, 'local_model_capacity_policy_invalid'),
             'min_available_ram_bytes' => $this->nullablePositiveInteger($policy['min_available_ram_bytes'] ?? null, 'local_model_capacity_policy_invalid'),
-            'min_vram_bytes' => $this->schemaVersion() === 2 && ($policy['min_vram_bytes'] ?? null) === 0 ? 0 : $this->nullablePositiveInteger($policy['min_vram_bytes'] ?? null, 'local_model_capacity_policy_invalid'),
+            'min_vram_bytes' => $this->schemaVersion() >= 2 && ($policy['min_vram_bytes'] ?? null) === 0 ? 0 : $this->nullablePositiveInteger($policy['min_vram_bytes'] ?? null, 'local_model_capacity_policy_invalid'),
             'min_storage_free_bytes' => $this->nullablePositiveInteger($policy['min_storage_free_bytes'] ?? null, 'local_model_capacity_policy_invalid'),
             'max_startup_seconds' => $this->nullablePositiveInteger($policy['max_startup_seconds'] ?? null, 'local_model_capacity_policy_invalid'),
             'benchmark_thresholds' => $benchmarks === null ? null : [
@@ -473,7 +534,7 @@ final class LocalModelManifestService
         }
 
         $byId = collect($models)->keyBy('id');
-        if ($this->schemaVersion() === 2) {
+        if ($this->schemaVersion() >= 2) {
             $preferredIds = collect($models)->where('routing_role', 'preferred')->pluck('id')->all();
             $fallbackIds = collect($models)->where('routing_role', 'fallback')->pluck('id')->all();
             $actualFallbacks = $routing['fallback_model_ids'] ?? [];

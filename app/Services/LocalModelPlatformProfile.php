@@ -9,7 +9,7 @@ final class LocalModelPlatformProfile
 {
     public const TARGETS = ['windows-x86_64', 'linux-x86_64', 'linux-aarch64', 'macos-aarch64', 'macos-x86_64'];
 
-    private const FIELDS = ['runtime', 'capacity_policy', 'context_limit', 'chat_template_hash', 'evaluation_report_hash'];
+    private const FIELDS = ['runtime', 'capacity_policy', 'context_limit', 'chat_template_hash', 'evaluation_report_hash', 'local_vision_enabled'];
 
     public function select(array $model, ?string $target): array
     {

@@ -32,10 +32,10 @@ class BootstrapController extends Controller
             'memory_capabilities' => MemorySyncService::capabilities(),
             'memory_server_instance' => MemorySyncService::serverInstance(),
             'realtime' => $this->realtimePayload(),
-            'local_model_manifest' => $localModels->discovery(),
+            'local_model_manifest' => $localModels->forClientSchema($request->header(LocalModelManifestService::CLIENT_SCHEMA_HEADER))->discovery(),
             'routing' => $this->routingPayload($request->user()?->id),
             'assistant_profile' => $assistant->forUser($request->user()?->id),
-        ]);
+        ])->header('Vary', LocalModelManifestService::CLIENT_SCHEMA_HEADER);
     }
 
     public function assistantProfile(Request $request, AssistantProfileService $assistant)

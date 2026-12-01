@@ -157,11 +157,10 @@ class WorkflowTaskContracts
             }
             if ($key === 'image.vision') {
                 $props += ['instruction' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 12000],
-                    'inference' => ['type' => 'string', 'enum' => ['local', 'external']],
+                    'inference' => ['type' => 'string', 'enum' => ['local', 'external'], 'default' => 'local'],
                     'output_format' => ['type' => 'string', 'enum' => ['text', 'json']],
                     'max_output_chars' => ['type' => 'integer', 'minimum' => 256, 'maximum' => 20000]];
                 $required[] = 'instruction';
-                $required[] = 'inference';
             }
         }
         if ($key === 'llm' || str_starts_with($key, 'llm.') || str_starts_with($key, 'agent.')) {

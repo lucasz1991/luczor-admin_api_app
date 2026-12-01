@@ -155,6 +155,32 @@ $defaultModels = array_map(static function (array $definition) use ($healthPolic
 
 return [
     'asset_directory' => env('LUCZOR_LOCAL_MODEL_ASSET_DIRECTORY', storage_path('app/local-model-assets')),
+    // Image profiles are tied to the exact measured combination, including the
+    // original template. Only clients negotiating schema 3 receive a projector.
+    'vision_profiles' => [
+        'windows-x86_64' => [
+            'orcarouter-qwen3.8-27b-uncensored-q4-k-m' => [
+                'model_sha256' => '6c8c7658fe13eef22666aa89862f7fb70aa72109838cf19989e59b15875e5e08',
+                'runtime_sha256' => 'cb29f66008d4d73cce17cab2c2569ab318eb244b0b2ca2a15024b44d90dfcd3f',
+                'runtime_files' => [
+                    'llama-server-impl.dll' => '5db481a019e574d3bc99d8e32ed5005bbd56771ebec69883b37733fff6c48f3d',
+                    'llama-common.dll' => 'e181c980342287ef5f1f4c99d888d14257e099c03fdb7fb97092350944ec9f09',
+                    'llama.dll' => '50e60280f97845b049b3d228f89b4eb233808c9b59926e5e9c6cdc686aabfc43',
+                    'mtmd.dll' => 'f0634bc4cff447e34ebb53578de5ee606178134d9c520a24a31c849658ef8844',
+                ],
+                'chat_template_sha256' => 'c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041',
+                'projector' => [
+                    'url' => 'https://huggingface.co/bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF/resolve/87d37daf5e5eb72a926d8b413e08809a57f1a120/mmproj-orcarouter_Qwen3.8-27B-Uncensored-f16.gguf',
+                    'sha256' => 'bf709317815597d2ee48b8fb10796c9a22006da2f329d76e37761433a66fa697',
+                    'size_bytes' => 927607584,
+                ],
+                'min_available_ram_bytes' => 4 * 1024 ** 3,
+                'max_image_tokens' => 512,
+                // Desktop docs/local-model-evaluation/orcarouter-qwen3.8-27b-vision-windows-2026-12-01.json
+                'evaluation_report_hash' => '47096c45f2aa03d21d1e081e962e7dfefd9b4609c7a1d68b23b578f86f0b5022',
+            ],
+        ],
+    ],
     'schema_version' => $configuredSchemaVersion,
     'catalog_version' => (int) env('LUCZOR_LOCAL_MODEL_CATALOG_VERSION', 2026091202),
     'policy_version' => (int) env('LUCZOR_LOCAL_MODEL_POLICY_VERSION', 2026091202),

@@ -46,6 +46,7 @@ return [
         'Content-Type',
         'X-Api-Key',
         'X-Luczor-Correlation-Id',
+        'X-Luczor-Local-Model-Schema',
         'X-Device-Session',
         'X-Requested-With',
     ],

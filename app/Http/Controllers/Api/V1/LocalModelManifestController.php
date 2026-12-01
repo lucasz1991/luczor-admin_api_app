@@ -30,6 +30,7 @@ final class LocalModelManifestController extends Controller
     {
         $input = $request->validate(['platform' => ['sometimes', 'string', Rule::in(LocalModelPlatformProfile::TARGETS)]]);
         try {
+            $manifest = $manifest->forClientSchema($request->header(LocalModelManifestService::CLIENT_SCHEMA_HEADER));
             if (isset($input['platform'])) {
                 $manifest = $manifest->forPlatform($input['platform']);
             }
@@ -41,6 +42,7 @@ final class LocalModelManifestController extends Controller
                 JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR,
             )
                 ->header('Cache-Control', 'private, no-store')
+                ->header('Vary', LocalModelManifestService::CLIENT_SCHEMA_HEADER)
                 ->header('X-Content-Type-Options', 'nosniff');
         } catch (LocalModelManifestConfigurationException $exception) {
             return response()->json([

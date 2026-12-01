@@ -102,6 +102,23 @@ class WorkflowTaskCatalogTest extends TestCase
         $this->assertContains('approval_open', $catalog['browser.open']['ui_statuses']);
     }
 
+    public function test_image_vision_workflow_defaults_to_local_inference(): void
+    {
+        $contract = WorkflowTaskCatalog::task('image.vision');
+        $this->assertSame('local', $contract['input_schema']['properties']['inference']['default']);
+        $this->assertNotContains('inference', $contract['input_schema']['required']);
+
+        $steps = (new WorkflowDefinitionValidator)->validate([
+            'schema_version' => 2,
+            'steps' => [[
+                'key' => 'vision',
+                'type' => 'image.vision',
+                'payload' => ['artifact_id' => 'image-fixture', 'instruction' => 'Welche Form ist zu sehen?'],
+            ]],
+        ]);
+        $this->assertCount(1, $steps);
+    }
+
     public function test_catalog_enumerations_match_definition_validation_without_bypassing_root_requirements(): void
     {
         $validator = new WorkflowDefinitionValidator;

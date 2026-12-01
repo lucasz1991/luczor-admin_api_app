@@ -96,6 +96,7 @@
                                 <details class="ui-disclosure">
                                     <summary>Windows- und Linux-Runtimes dieser Modellstufe</summary>
                                     <p class="mt-4 text-sm">Die Modelldatei bleibt identisch. Hier können geprüfte Runtime-Profile je Betriebssystem hinterlegt werden: <code>windows-x86_64</code> und <code>linux-x86_64</code>. Jedes Profil benötigt <code>runtime</code>; optional sind eigene <code>capacity_policy</code>, <code>context_limit</code>, <code>chat_template_hash</code> und <code>evaluation_report_hash</code> möglich. Fehlende Plattformen sind bei eingerichteten Profilen nicht freigegeben. Leer verwendet die bisherige einzelne Runtime.</p>
+                                    <p class="mt-2 text-sm">Mit <code>local_vision_enabled</code> auf <code>false</code> lässt sich die lokale Bildanalyse für dieses Plattformprofil deaktivieren. Bildanalyse wird nur für geprüfte Kombinationen aus Modell, Runtime und Vorlage angeboten.</p>
                                     <label class="ui-field mt-5">Plattformprofile (JSON)
                                         <x-ui.textarea class="font-mono text-xs" name="platform_profiles[{{ $index }}]" rows="10">{{ old('platform_profiles.'.$index, isset($model['platform_profiles']) ? json_encode($model['platform_profiles'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : '') }}</x-ui.textarea>
                                     </label>

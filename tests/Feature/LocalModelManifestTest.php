@@ -6,6 +6,7 @@ use App\Exceptions\LocalModelManifestConfigurationException;
 use App\Models\ApiKey;
 use App\Models\User;
 use App\Services\LocalModelManifestService;
+use App\Services\LocalModelTierService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
@@ -15,6 +16,74 @@ use Tests\TestCase;
 class LocalModelManifestTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_desktop_cors_allows_manifest_schema_negotiation(): void
+    {
+        $origin = 'http://tauri.localhost';
+        config()->set('cors.allowed_origins', [$origin]);
+
+        foreach (['/api/v1/bootstrap', '/api/v1/local-model/manifest'] as $route) {
+            $preflight = $this->options($route, [], [
+                'Origin' => $origin,
+                'Access-Control-Request-Method' => 'GET',
+                'Access-Control-Request-Headers' => 'x-api-key, x-luczor-local-model-schema',
+            ])->assertNoContent()->assertHeader('Access-Control-Allow-Origin', $origin);
+
+            $this->assertStringContainsString(
+                'x-luczor-local-model-schema',
+                strtolower($preflight->headers->get('Access-Control-Allow-Headers', '')),
+            );
+        }
+    }
+
+    public function test_only_schema_three_and_a_matching_platform_receive_the_verified_projector(): void
+    {
+        $this->configureFromFixture('explicit_experiment');
+        $draft = app(LocalModelTierService::class)->defaults();
+        $draft['catalog_version'] = 2026083001;
+        $draft['policy_version'] = 2026083001;
+        $profile = config('local_models.vision_profiles')['windows-x86_64'][$draft['models'][3]['id']];
+        $draft['models'][3]['artifact']['sha256'] = $profile['model_sha256'];
+        $draft['models'][3]['runtime']['sha256'] = $profile['runtime_sha256'];
+        $draft['models'][3]['runtime']['files'] = array_map(
+            static fn (string $name, string $sha256): array => compact('name', 'sha256'),
+            array_keys($profile['runtime_files']),
+            array_values($profile['runtime_files']),
+        );
+        $draft['models'][3]['chat_template_hash'] = $profile['chat_template_sha256'];
+        $this->configurePayload($draft);
+        [, $token] = $this->deviceToken(['settings.read']);
+        $legacy = ['X-Api-Key' => $token];
+        $vision = $legacy + [LocalModelManifestService::CLIENT_SCHEMA_HEADER => '3'];
+        $route = '/api/v1/local-model/manifest?platform=windows-x86_64';
+
+        $this->getJson('/api/v1/bootstrap', $legacy)->assertOk()->assertJsonPath('local_model_manifest.schema_version', 2);
+        $this->getJson('/api/v1/bootstrap', $vision)->assertOk()->assertJsonPath('local_model_manifest.schema_version', 3);
+        $this->getJson($route, $legacy)->assertOk()->assertJsonPath('payload.schema_version', 2)
+            ->assertJsonMissingPath('payload.models.3.vision');
+        $this->getJson($route, $vision)->assertOk()->assertJsonPath('payload.schema_version', 3)
+            ->assertJsonPath('payload.models.3.vision.projector.sha256', $profile['projector']['sha256'])
+            ->assertJsonPath('payload.models.3.vision.projector.size_bytes', 927607584);
+        $this->getJson('/api/v1/local-model/manifest?platform=linux-x86_64', $vision)->assertOk()
+            ->assertJsonMissingPath('payload.models.3.vision');
+
+        $altered = $draft['models'];
+        $altered[3]['runtime']['files'][0]['sha256'] = str_repeat('f', 64);
+        config()->set('local_models.models', $altered);
+        $this->getJson($route, $vision)->assertOk()->assertJsonMissingPath('payload.models.3.vision');
+
+        $draft['models'][3]['platform_profiles'] = [
+            'windows-x86_64' => ['runtime' => $draft['models'][3]['runtime'], 'local_vision_enabled' => false],
+        ];
+        config()->set('local_models.models', $draft['models']);
+        $this->getJson($route, $vision)->assertOk()->assertJsonMissingPath('payload.models.3.vision');
+
+        $draft['models'][3]['platform_profiles']['windows-x86_64'] = [
+            'runtime' => array_replace($draft['models'][3]['runtime'], ['sha256' => str_repeat('a', 64)]),
+        ];
+        config()->set('local_models.models', $draft['models']);
+        $this->getJson($route, $vision)->assertOk()->assertJsonMissingPath('payload.models.3.vision');
+    }
 
     protected function tearDown(): void
     {
