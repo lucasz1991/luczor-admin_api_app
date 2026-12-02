@@ -40,7 +40,9 @@
                         @foreach($diagnosticTimeline['rows'] as $event)
                             <tr class="border-b border-slate-500/40 align-top">
                                 <td class="whitespace-nowrap p-2 font-mono">{{ $event['at'] ?: '–' }}</td>
-                                <td class="p-2">{{ $event['phase'] }} @if($event['tool'])<code class="block">{{ $event['tool'] }}</code>@endif</td>
+                                <td class="p-2">{{ $event['phase'] }} @if($event['tool'])<code class="block">{{ $event['tool'] }}</code>@endif
+                                    @if($event['jobId'])<small class="block">{{ $event['target'] }} · <code>{{ $event['jobId'] }}</code></small>@endif
+                                </td>
                                 <td class="p-2">{{ $event['status'] }}</td>
                                 <td class="whitespace-nowrap p-2">
                                     {{ $event['duration'] === null ? '–' : number_format($event['duration'] / 1000, 2, ',', '.').' s' }}
@@ -48,7 +50,7 @@
                                         <small class="block">Stream {{ $event['firstStream'] }}–{{ $event['lastStream'] }} ms</small>
                                     @endif
                                 </td>
-                                <td class="p-2"><code>{{ $event['code'] ?? '–' }}</code></td>
+                                <td class="p-2"><code>{{ $event['code'] ?? '–' }}</code>@if($event['reason'])<small class="block">{{ $event['reason'] }}</small>@endif</td>
                             </tr>
                         @endforeach
                     </tbody>

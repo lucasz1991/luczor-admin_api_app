@@ -9,6 +9,7 @@ class DeviceDebugTimeline
         'model.response' => 'Modellantwort',
         'model.error' => 'Modellfehler',
         'tool.response' => 'Werkzeug',
+        'agent.job' => 'Teilauftrag',
         'run.visible_output' => 'Erste sichtbare Ausgabe',
         'run.terminal' => 'Laufabschluss',
     ];
@@ -82,6 +83,11 @@ class DeviceDebugTimeline
             'at' => is_string($at) && preg_match('/^[0-9TZ:.\x2b-]{10,35}$/D', $at) ? $at : '',
             'status' => is_string($status) ? (self::STATUSES[$status] ?? 'Status offen') : 'Status offen',
             'tool' => $this->identifier(data_get($event, 'data.tool')),
+            'jobId' => $kind === 'agent.job' ? $this->identifier(data_get($event, 'data.jobId')) : null,
+            'target' => $kind === 'agent.job' ? match (data_get($event, 'data.target')) {
+                'local' => 'Dieses Gerät', 'device' => 'Eigenes Zweitgerät', 'external' => 'Externer Spezialist', 'auto' => 'Automatische Zielwahl', default => null,
+            } : null,
+            'reason' => $this->identifier(data_get($event, 'data.reason')),
             'code' => $code,
             'duration' => $this->duration(data_get($event, 'data.durationMs')),
             'firstStream' => $this->duration(data_get($event, 'data.firstStreamMs')),

@@ -139,6 +139,10 @@ class DeviceDebugTest extends TestCase
                 ['kind' => 'run.terminal', 'at' => '2026-11-29T13:05:11.000Z', 'data' => [
                     'runId' => 'run-a', 'status' => 'cancelled', 'code' => 'user_stop', 'durationMs' => 1024,
                 ]],
+                ['kind' => 'agent.job', 'at' => $at, 'data' => [
+                    'runId' => 'run-a', 'jobId' => 'review-on-this-device', 'target' => 'local',
+                    'status' => 'blocked', 'reason' => 'review_budget', 'task' => 'private-review-content',
+                ]],
                 ['kind' => 'tool.response', 'at' => $at, 'data' => ['runId' => 'run-b', 'tool' => 'other_tool', 'status' => 'executed']],
             ]],
         ];
@@ -149,6 +153,8 @@ class DeviceDebugTest extends TestCase
         $page = route('admin.page', ['page' => 'devices', 'diagnose' => $debug->public_id, 'run' => 'run-a']);
         $this->actingAs($admin)->get($page)->assertOk()
             ->assertSee('Durch Nutzer gestoppt')->assertSee('Vorab blockiert')->assertSee('desktop_control_monitor_unavailable')
+            ->assertSee('Teilauftrag')->assertSee('Dieses Gerät')->assertSee('review-on-this-device')->assertSee('review_budget')
+            ->assertDontSee('private-review-content')
             ->assertDontSee('private-tool-arguments')->assertDontSee('other_tool');
         $this->get(route('admin.page', ['page' => 'devices', 'diagnose' => $debug->public_id, 'run' => 'run-b']))
             ->assertOk()->assertSee('Laufabschluss im Export offen')->assertSee('other_tool')->assertDontSee('user_stop');
