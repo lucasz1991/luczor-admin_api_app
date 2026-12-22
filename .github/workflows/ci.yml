@@ -180,6 +180,9 @@ jobs:
       APP_ENV: testing
       APP_KEY: base64:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
       APP_URL: http://localhost
+      # migrate:fresh runs outside PHPUnit and needs the same test-only keys.
+      LUCZOR_MEMORY_NAMESPACE_KEY: luczor-test-memory-namespace-key-32-bytes
+      LUCZOR_MEMORY_LEDGER_KEY: luczor-test-memory-ledger-key-32-bytes-distinct
       CACHE_DRIVER: array
       DB_CONNECTION: ${{ matrix.connection }}
       DB_DATABASE: luczor_test
