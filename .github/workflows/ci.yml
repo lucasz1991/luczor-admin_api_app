@@ -40,6 +40,12 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run security:audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: admin-vite-build
+          path: public/build/
+          if-no-files-found: error
+          retention-days: 1
 
   php-quality:
     name: PHP quality
@@ -132,6 +138,7 @@ jobs:
 
   database-tests:
     name: Laravel tests (${{ matrix.name }})
+    needs: frontend
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -196,6 +203,13 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: admin-vite-build
+          path: public/build/
+
+      - name: Provide an empty environment file for isolated test runners
+        run: touch .env
 
       - uses: shivammathur/setup-php@v2
         with:
